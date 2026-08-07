@@ -171,4 +171,67 @@ public class TaskItemPersistenceTests
             Assert.Equal(UtcNow, stored.CreatedAtUtc);
         }
     }
+
+    [Fact]
+    public async Task Remove_DeletesRow_AcrossNewDbContextInstances()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        Guid taskId;
+
+        await using (var db = factory.CreateContext())
+        {
+            var owner = User.Register("owner@example.com", "hash", UtcNow);
+            db.Users.Add(owner);
+            var task = TaskItem.Create(owner.Id, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+            db.Tasks.Add(task);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            taskId = task.Id;
+        }
+
+        await using (var db = factory.CreateContext())
+        {
+            var task = await db.Tasks.FindAsync([taskId], TestContext.Current.CancellationToken);
+            db.Tasks.Remove(task!);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var verifyDb = factory.CreateContext())
+        {
+            var stored = await verifyDb.Tasks
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Id == taskId, TestContext.Current.CancellationToken);
+
+            Assert.Null(stored);
+        }
+    }
+
+    [Fact]
+    public async Task Remove_OnlyDeletesTheMatchingOwnerRow_NotOtherUsersRows()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var owner = User.Register("owner@example.com", "hash", UtcNow);
+        var other = User.Register("other@example.com", "hash", UtcNow);
+        db.Users.AddRange(owner, other);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var ownerTask = TaskItem.Create(owner.Id, "Owner task", null, TaskItemStatus.Pending, null, UtcNow);
+        var otherTask = TaskItem.Create(other.Id, "Other task", null, TaskItemStatus.Pending, null, UtcNow);
+        db.Tasks.AddRange(ownerTask, otherTask);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var matched = await db.Tasks
+            .Where(t => t.Id == ownerTask.Id && t.UserId == owner.Id)
+            .FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+        db.Tasks.Remove(matched!);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var remaining = await db.Tasks
+            .AsNoTracking()
+            .Select(t => t.Title)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(new[] { "Other task" }, remaining);
+    }
 }

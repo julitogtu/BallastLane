@@ -2,6 +2,7 @@ using BallastLane.Api.Contracts.Tasks;
 using BallastLane.Api.Extensions;
 using BallastLane.Application.Common.Interfaces;
 using BallastLane.Application.Tasks.Create;
+using BallastLane.Application.Tasks.Delete;
 using BallastLane.Application.Tasks.GetById;
 using BallastLane.Application.Tasks.List;
 using BallastLane.Application.Tasks.Update;
@@ -43,6 +44,12 @@ public sealed class TasksEndpoints : IEndpointGroup
             .Produces<TaskResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem();
+
+        group.MapDelete("/{taskId}", DeleteTask)
+            .WithName("DeleteTask")
+            .WithSummary("Delete a task owned by the authenticated user")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status404NotFound);
     }
 
     private static async Task<Ok<TaskListResponse>> ListMyTasks(
@@ -143,5 +150,18 @@ public sealed class TasksEndpoints : IEndpointGroup
             task.UpdatedAtUtc);
 
         return TypedResults.Ok(response);
+    }
+
+    private static async Task<Results<NoContent, NotFound>> DeleteTask(
+        Guid taskId,
+        ICurrentUser currentUser,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(new DeleteTaskCommand(currentUser.UserId, taskId), ct);
+
+        return result.IsSuccess
+            ? TypedResults.NoContent()
+            : TypedResults.NotFound();
     }
 }
