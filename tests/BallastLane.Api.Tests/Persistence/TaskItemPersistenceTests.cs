@@ -106,4 +106,31 @@ public class TaskItemPersistenceTests
         Assert.NotNull(found);
         Assert.Equal("Owner task", found.Title);
     }
+
+    [Fact]
+    public async Task ListTasks_OnlyReturnsRowsForTheFilteredOwner_NotOtherUsersRows()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var owner = User.Register("owner@example.com", "hash", UtcNow);
+        var other = User.Register("other@example.com", "hash", UtcNow);
+        db.Users.AddRange(owner, other);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        db.Tasks.Add(TaskItem.Create(owner.Id, "Owner task 1", null, TaskItemStatus.Pending, null, UtcNow));
+        db.Tasks.Add(TaskItem.Create(owner.Id, "Owner task 2", null, TaskItemStatus.Completed, null, UtcNow));
+        db.Tasks.Add(TaskItem.Create(other.Id, "Other task 1", null, TaskItemStatus.Pending, null, UtcNow));
+        db.Tasks.Add(TaskItem.Create(other.Id, "Other task 2", null, TaskItemStatus.Completed, null, UtcNow));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var ownerTasks = await db.Tasks
+            .AsNoTracking()
+            .Where(t => t.UserId == owner.Id)
+            .Select(t => t.Title)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, ownerTasks.Count);
+        Assert.All(ownerTasks, title => Assert.StartsWith("Owner", title));
+    }
 }

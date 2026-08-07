@@ -166,6 +166,6 @@ public class AuthEndpointsTests : IAsyncLifetime
 
         var response = await _client.GetAsync("/api/tasks", TestContext.Current.CancellationToken);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 }

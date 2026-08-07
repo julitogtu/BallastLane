@@ -3,6 +3,7 @@ using BallastLane.Api.Extensions;
 using BallastLane.Application.Common.Interfaces;
 using BallastLane.Application.Tasks.Create;
 using BallastLane.Application.Tasks.GetById;
+using BallastLane.Application.Tasks.List;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -16,10 +17,11 @@ public sealed class TasksEndpoints : IEndpointGroup
             .WithTags("Tasks")
             .RequireAuthorization();
 
-        // Placeholder anchoring the /api/tasks auth gate required by PRD-001; PRD-004 replaces this stub with the real list endpoint.
-        group.MapGet("/", () => TypedResults.NoContent())
-            .WithName("TasksPlaceholder")
-            .ExcludeFromDescription();
+        group.MapGet("/", ListMyTasks)
+            .WithName("ListMyTasks")
+            .WithSummary("List tasks owned by the authenticated user")
+            .Produces<TaskListResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem();
 
         group.MapPost("/", CreateTask)
             .WithName("CreateTask")
@@ -33,6 +35,27 @@ public sealed class TasksEndpoints : IEndpointGroup
             .Produces<TaskResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem();
+    }
+
+    private static async Task<Ok<TaskListResponse>> ListMyTasks(
+        [AsParameters] ListTasksRequest request,
+        ICurrentUser currentUser,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var query = new ListMyTasksQuery(currentUser.UserId, request.Status, request.DueBefore, request.Page, request.PageSize);
+        var result = await sender.Send(query, ct);
+        var value = result.Value!;
+
+        var response = new TaskListResponse(
+            value.Items
+                .Select(t => new TaskSummaryResponse(t.Id, t.Title, t.Status, t.DueDateUtc, t.CreatedAtUtc, t.UpdatedAtUtc))
+                .ToList(),
+            value.Page,
+            value.PageSize,
+            value.TotalCount);
+
+        return TypedResults.Ok(response);
     }
 
     private static async Task<Created<TaskResponse>> CreateTask(
