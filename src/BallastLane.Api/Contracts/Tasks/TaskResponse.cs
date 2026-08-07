@@ -8,5 +8,5 @@ public sealed record TaskResponse(
     string? Description,
     TaskItemStatus Status,
     DateTime? DueDate,
-    DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime CreatedAt,
+    DateTime UpdatedAt);

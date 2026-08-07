@@ -8,16 +8,23 @@ internal sealed class MalformedRequestExceptionHandler : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        if (exception is not (JsonException or BadHttpRequestException { InnerException: JsonException }))
+        var statusCode = exception switch
+        {
+            BadHttpRequestException badRequest => badRequest.StatusCode,
+            JsonException => StatusCodes.Status400BadRequest,
+            _ => (int?)null
+        };
+
+        if (statusCode is null)
             return false;
 
         var problemDetails = new ProblemDetails
         {
-            Status = StatusCodes.Status400BadRequest,
-            Title = "The request body could not be parsed."
+            Status = statusCode,
+            Title = "The request could not be processed."
         };
 
-        httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+        httpContext.Response.StatusCode = statusCode.Value;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
 
         return true;

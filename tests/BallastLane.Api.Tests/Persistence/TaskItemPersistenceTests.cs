@@ -60,4 +60,50 @@ public class TaskItemPersistenceTests
         Assert.Single(ownerTasks);
         Assert.Equal("Owner task", ownerTasks[0].Title);
     }
+
+    [Fact]
+    public async Task GetById_ReturnsNothing_WhenTaskIdMatchesButOwnerDoesNot()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var owner = User.Register("owner@example.com", "hash", UtcNow);
+        var other = User.Register("other@example.com", "hash", UtcNow);
+        db.Users.AddRange(owner, other);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var task = TaskItem.Create(owner.Id, "Owner task", null, TaskItemStatus.Pending, null, UtcNow);
+        db.Tasks.Add(task);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var found = await db.Tasks
+            .AsNoTracking()
+            .Where(t => t.Id == task.Id && t.UserId == other.Id)
+            .FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+
+        Assert.Null(found);
+    }
+
+    [Fact]
+    public async Task GetById_ReturnsTask_WhenIdAndOwnerBothMatch()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var owner = User.Register("owner@example.com", "hash", UtcNow);
+        db.Users.Add(owner);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var task = TaskItem.Create(owner.Id, "Owner task", null, TaskItemStatus.Pending, null, UtcNow);
+        db.Tasks.Add(task);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var found = await db.Tasks
+            .AsNoTracking()
+            .Where(t => t.Id == task.Id && t.UserId == owner.Id)
+            .FirstOrDefaultAsync(TestContext.Current.CancellationToken);
+
+        Assert.NotNull(found);
+        Assert.Equal("Owner task", found.Title);
+    }
 }

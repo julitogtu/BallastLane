@@ -2,6 +2,7 @@ using BallastLane.Api.Contracts.Tasks;
 using BallastLane.Api.Extensions;
 using BallastLane.Application.Common.Interfaces;
 using BallastLane.Application.Tasks.Create;
+using BallastLane.Application.Tasks.GetById;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -25,6 +26,13 @@ public sealed class TasksEndpoints : IEndpointGroup
             .WithSummary("Create a task owned by the authenticated user")
             .Produces<TaskResponse>(StatusCodes.Status201Created)
             .ProducesValidationProblem();
+
+        group.MapGet("/{taskId}", GetTaskById)
+            .WithName("GetTaskById")
+            .WithSummary("Retrieve a task owned by the authenticated user")
+            .Produces<TaskResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem();
     }
 
     private static async Task<Created<TaskResponse>> CreateTask(
@@ -47,5 +55,29 @@ public sealed class TasksEndpoints : IEndpointGroup
             task.UpdatedAtUtc);
 
         return TypedResults.Created($"/api/tasks/{response.Id}", response);
+    }
+
+    private static async Task<Results<Ok<TaskResponse>, NotFound>> GetTaskById(
+        Guid taskId,
+        ICurrentUser currentUser,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var result = await sender.Send(new GetTaskByIdQuery(currentUser.UserId, taskId), ct);
+
+        if (!result.IsSuccess)
+            return TypedResults.NotFound();
+
+        var task = result.Value!;
+        var response = new TaskResponse(
+            task.Id,
+            task.Title,
+            task.Description,
+            task.Status,
+            task.DueDateUtc,
+            task.CreatedAtUtc,
+            task.UpdatedAtUtc);
+
+        return TypedResults.Ok(response);
     }
 }

@@ -209,7 +209,7 @@ public class CreateTaskEndpointTests : IAsyncLifetime
         var propertyNames = json.EnumerateObject().Select(p => p.Name).ToArray();
 
         Assert.Equal(
-            new[] { "id", "title", "description", "status", "dueDate", "createdAtUtc", "updatedAtUtc" },
+            new[] { "id", "title", "description", "status", "dueDate", "createdAt", "updatedAt" },
             propertyNames,
             StringComparer.Ordinal);
     }
