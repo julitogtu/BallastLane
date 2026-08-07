@@ -1,0 +1,112 @@
+<app-header />
+
+<main class="tasks-page">
+  <app-task-create (created)="onTaskCreated($event)" />
+
+  <section aria-labelledby="tasks-heading">
+    <div class="tasks-heading-row">
+      <div class="tasks-heading-row__title">
+        <h2 id="tasks-heading">My tasks</h2>
+        @if (state() === 'loaded' || state() === 'empty') {
+          <span class="task-count-chip">{{ tasks().length }}</span>
+        }
+      </div>
+      @if (state() !== 'loading') {
+        <button type="button" class="refresh-button" (click)="load()">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-2.1-4.8M16.5 3.5V8h-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Refresh
+        </button>
+      }
+    </div>
+
+    @switch (state()) {
+      @case ('loading') {
+        <div class="skeleton-list" role="status" aria-live="polite">
+          <span class="visually-hidden">Loading tasks...</span>
+          @for (i of [0, 1, 2]; track i) {
+            <div class="skeleton-row" aria-hidden="true">
+              <span class="skeleton-block skeleton-block--title"></span>
+              <span class="skeleton-block skeleton-block--badge"></span>
+              <span class="skeleton-block skeleton-block--date"></span>
+            </div>
+          }
+        </div>
+      }
+      @case ('error') {
+        <div role="alert" class="grid-error">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8v5M12 16.5h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/></svg>
+          <p>{{ loadError() }}</p>
+          <button type="button" (click)="load()">Retry</button>
+        </div>
+      }
+      @case ('empty') {
+        <div class="empty-state">
+          <span class="empty-state__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M9 12.5 11 14.5 15.5 10M6 4h9.5L20 8.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </span>
+          <p class="empty-state__title">No tasks yet</p>
+          <p class="empty-state__subtitle">Use the form above to add your first task.</p>
+        </div>
+      }
+      @case ('loaded') {
+        <div class="table-scroll">
+          <table>
+            <caption class="visually-hidden">Your tasks</caption>
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Description</th>
+                <th scope="col">Status</th>
+                <th scope="col">Due date</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of tasks(); track task.id) {
+                <tr>
+                  <td data-label="Title" class="cell-title">{{ task.title }}</td>
+                  <td data-label="Description" class="cell-muted">—</td>
+                  <td data-label="Status">
+                    <span class="status-pill" [attr.data-status]="task.status">{{ task.status | statusLabel }}</span>
+                  </td>
+                  <td data-label="Due date" class="cell-muted">{{ task.dueDate | utcDate }}</td>
+                  <td data-label="Actions">
+                    @if (confirmingDeleteId() === task.id) {
+                      <span class="confirm-delete">
+                        <span>Delete "{{ task.title }}"?</span>
+                        <button
+                          type="button"
+                          class="confirm-yes"
+                          [disabled]="isDeleting(task.id)"
+                          (click)="confirmDelete(task.id)"
+                        >
+                          {{ isDeleting(task.id) ? 'Deleting...' : 'Confirm' }}
+                        </button>
+                        <button type="button" class="confirm-no" (click)="cancelDelete()" [disabled]="isDeleting(task.id)">
+                          Cancel
+                        </button>
+                      </span>
+                    } @else {
+                      <button
+                        type="button"
+                        class="delete-button"
+                        [attr.aria-label]="'Delete task ' + task.title"
+                        [disabled]="isDeleting(task.id)"
+                        (click)="requestDelete(task.id)"
+                      >
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 6h12M8.5 6V4.5a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1V6M5.5 6l.6 9.4a1 1 0 0 0 1 .9h5.8a1 1 0 0 0 1-.9L14.5 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      </button>
+                    }
+                    @if (rowErrors()[task.id]) {
+                      <p class="row-error" role="alert">{{ rowErrors()[task.id] }}</p>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+</main>

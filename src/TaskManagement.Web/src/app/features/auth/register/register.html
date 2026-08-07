@@ -1,0 +1,132 @@
+<div class="auth-shell">
+  <main class="auth-card">
+    <div class="auth-card__brand" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 9.5 17 19 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h1>Create your account</h1>
+    <p class="auth-card__subtitle">Start organizing your work in seconds.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-field">
+        <label for="email">Email</label>
+        <div class="input-wrap">
+          <span class="input-wrap__icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9Z" stroke="currentColor" stroke-width="1.4"/><path d="m4 5.5 6 5 6-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            [attr.aria-invalid]="form.controls.email.invalid && form.controls.email.touched"
+            aria-describedby="email-error"
+          />
+        </div>
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p id="email-error" class="field-error" role="alert">
+            @if (form.controls.email.errors?.['required']) {
+              Email is required.
+            } @else if (form.controls.email.errors?.['email']) {
+              Enter a valid email address.
+            } @else if (form.controls.email.errors?.['maxlength']) {
+              Email must be 256 characters or fewer.
+            } @else if (form.controls.email.errors?.['server']) {
+              {{ form.controls.email.errors?.['server'] }}
+            }
+          </p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <span class="input-wrap__icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="4" y="8.5" width="12" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+          </span>
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+            placeholder="At least 8 characters"
+            [attr.aria-invalid]="form.controls.password.invalid && form.controls.password.touched"
+            aria-describedby="password-error"
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+            (click)="togglePasswordVisibility()"
+          >
+            @if (showPassword()) {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M2.5 10s3-5.5 7.5-5.5S17.5 10 17.5 10s-3 5.5-7.5 5.5S2.5 10 2.5 10Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2" stroke="currentColor" stroke-width="1.4"/></svg>
+            } @else {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M3 3l14 14M8.4 8.4a2 2 0 0 0 2.83 2.83M6.2 6.16C4 7.35 2.5 10 2.5 10s3 5.5 7.5 5.5c1.36 0 2.57-.5 3.6-1.2M9.9 4.52c.03 0 .07 0 .1 0 4.5 0 7.5 5.5 7.5 5.5s-.6 1.1-1.66 2.27" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            }
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <p id="password-error" class="field-error" role="alert">
+            @if (form.controls.password.errors?.['required']) {
+              Password is required.
+            } @else if (form.controls.password.errors?.['minlength']) {
+              Password must be at least 8 characters.
+            } @else if (form.controls.password.errors?.['server']) {
+              {{ form.controls.password.errors?.['server'] }}
+            }
+          </p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="confirmPassword">Confirm password</label>
+        <div class="input-wrap">
+          <span class="input-wrap__icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" fill="none"><rect x="4" y="8.5" width="12" height="7.5" rx="1.5" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" stroke-width="1.4"/></svg>
+          </span>
+          <input
+            id="confirmPassword"
+            [type]="showConfirmPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            placeholder="Re-enter your password"
+            [attr.aria-invalid]="form.controls.confirmPassword.touched && form.errors?.['passwordMismatch']"
+            aria-describedby="confirm-password-error"
+          />
+          <button
+            type="button"
+            class="password-toggle"
+            [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'"
+            (click)="toggleConfirmPasswordVisibility()"
+          >
+            @if (showConfirmPassword()) {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M2.5 10s3-5.5 7.5-5.5S17.5 10 17.5 10s-3 5.5-7.5 5.5S2.5 10 2.5 10Z" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="10" r="2" stroke="currentColor" stroke-width="1.4"/></svg>
+            } @else {
+              <svg viewBox="0 0 20 20" fill="none"><path d="M3 3l14 14M8.4 8.4a2 2 0 0 0 2.83 2.83M6.2 6.16C4 7.35 2.5 10 2.5 10s3 5.5 7.5 5.5c1.36 0 2.57-.5 3.6-1.2M9.9 4.52c.03 0 .07 0 .1 0 4.5 0 7.5 5.5 7.5 5.5s-.6 1.1-1.66 2.27" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            }
+          </button>
+        </div>
+        @if (form.controls.confirmPassword.touched && form.errors?.['passwordMismatch']) {
+          <p id="confirm-password-error" class="field-error" role="alert">Passwords do not match.</p>
+        }
+      </div>
+
+      @if (pageError()) {
+        <p class="page-error" role="alert">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm1-11a1 1 0 1 0-2 0v4a1 1 0 1 0 2 0V7Zm-1 8a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2Z" clip-rule="evenodd"/></svg>
+          <span>{{ pageError() }}</span>
+        </p>
+      }
+
+      <button type="submit" [disabled]="form.invalid || submitting()">
+        @if (submitting()) {
+          <span class="spinner" aria-hidden="true"></span>
+        }
+        {{ submitting() ? 'Creating account...' : 'Create account' }}
+      </button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a routerLink="/login">Log in</a></p>
+  </main>
+</div>

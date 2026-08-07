@@ -1,0 +1,94 @@
+<section class="task-create" aria-labelledby="task-create-heading">
+  <button
+    type="button"
+    class="task-create__toggle"
+    (click)="toggleExpanded()"
+    [attr.aria-expanded]="expanded()"
+    aria-controls="task-create-body"
+  >
+    <span class="task-create__toggle-icon" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </span>
+    <h2 id="task-create-heading">Add a task</h2>
+    <span class="task-create__chevron" [class.task-create__chevron--open]="expanded()" aria-hidden="true">
+      <svg viewBox="0 0 20 20" fill="none"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+  </button>
+
+  <div class="task-create__collapse" [class.task-create__collapse--open]="expanded()">
+    <div class="task-create__inner" id="task-create-body">
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-field form-field--wide">
+          <label for="task-title">Title</label>
+          <input
+            id="task-title"
+            type="text"
+            formControlName="title"
+            placeholder="What needs to be done?"
+            [attr.aria-invalid]="form.controls.title.invalid && form.controls.title.touched"
+            aria-describedby="task-title-error"
+          />
+          @if (form.controls.title.touched && form.controls.title.invalid) {
+            <p id="task-title-error" class="field-error" role="alert">
+              @if (form.controls.title.errors?.['required']) {
+                Title is required.
+              } @else if (form.controls.title.errors?.['maxlength']) {
+                Title must be 200 characters or fewer.
+              } @else if (form.controls.title.errors?.['server']) {
+                {{ form.controls.title.errors?.['server'] }}
+              }
+            </p>
+          }
+        </div>
+
+        <div class="form-field form-field--wide">
+          <label for="task-description">Description</label>
+          <textarea
+            id="task-description"
+            formControlName="description"
+            rows="3"
+            placeholder="Add more detail (optional)"
+            [attr.aria-invalid]="form.controls.description.invalid && form.controls.description.touched"
+            aria-describedby="task-description-error"
+          ></textarea>
+          @if (form.controls.description.touched && form.controls.description.invalid) {
+            <p id="task-description-error" class="field-error" role="alert">
+              @if (form.controls.description.errors?.['maxlength']) {
+                Description must be 2000 characters or fewer.
+              } @else if (form.controls.description.errors?.['server']) {
+                {{ form.controls.description.errors?.['server'] }}
+              }
+            </p>
+          }
+        </div>
+
+        <div class="task-create__row">
+          <div class="form-field">
+            <label for="task-status">Status</label>
+            <select id="task-status" formControlName="status">
+              <option value="pending">Pending</option>
+              <option value="inProgress">In Progress</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="task-due-date">Due date (optional)</label>
+            <input id="task-due-date" type="date" formControlName="dueDate" />
+          </div>
+        </div>
+
+        @if (pageError()) {
+          <p class="page-error" role="alert">{{ pageError() }}</p>
+        }
+
+        <button type="submit" [disabled]="form.invalid || submitting()">
+          @if (submitting()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          {{ submitting() ? 'Saving...' : 'Add task' }}
+        </button>
+      </form>
+    </div>
+  </div>
+</section>

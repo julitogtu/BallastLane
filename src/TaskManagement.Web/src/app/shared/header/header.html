@@ -1,0 +1,19 @@
+<header class="app-header">
+  <div class="app-header__brand">
+    <span class="app-header__logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5 9.5 17 19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </span>
+    <span class="app-header__title">Tasks</span>
+  </div>
+
+  <div class="app-header__user">
+    @if (email()) {
+      <span class="app-header__avatar" aria-hidden="true">{{ initial() }}</span>
+      <span class="app-header__email">{{ email() }}</span>
+    }
+    <button type="button" class="app-header__logout" (click)="logout()">
+      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M7.5 17.5H4.5a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1h3M13.5 14l4-4-4-4M17 10H7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Log out</span>
+    </button>
+  </div>
+</header>
