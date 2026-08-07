@@ -1,0 +1,63 @@
+using BallastLane.Api.Tests.TestSupport;
+using BallastLane.Domain.Tasks;
+using BallastLane.Domain.Users;
+using Microsoft.EntityFrameworkCore;
+
+namespace BallastLane.Api.Tests.Persistence;
+
+public class TaskItemPersistenceTests
+{
+    private static readonly DateTime UtcNow = new(2026, 8, 7, 12, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public async Task SaveChanges_Throws_WhenUserIdDoesNotReferenceAnExistingUser()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        db.Tasks.Add(TaskItem.Create(Guid.NewGuid(), "Buy milk", null, TaskItemStatus.Pending, null, UtcNow));
+
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => db.SaveChangesAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task SaveChanges_Succeeds_WhenUserIdReferencesAnExistingUser()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var user = User.Register("owner@example.com", "hash", UtcNow);
+        db.Users.Add(user);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        db.Tasks.Add(TaskItem.Create(user.Id, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow));
+        var affected = await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, affected);
+    }
+
+    [Fact]
+    public async Task Tasks_AreFilteredByUserId_WhenQueried()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        await using var db = factory.CreateContext();
+
+        var owner = User.Register("owner@example.com", "hash", UtcNow);
+        var other = User.Register("other@example.com", "hash", UtcNow);
+        db.Users.AddRange(owner, other);
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        db.Tasks.Add(TaskItem.Create(owner.Id, "Owner task", null, TaskItemStatus.Pending, null, UtcNow));
+        db.Tasks.Add(TaskItem.Create(other.Id, "Other task", null, TaskItemStatus.Pending, null, UtcNow));
+        await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        var ownerTasks = await db.Tasks
+            .AsNoTracking()
+            .Where(t => t.UserId == owner.Id)
+            .ToListAsync(TestContext.Current.CancellationToken);
+
+        Assert.Single(ownerTasks);
+        Assert.Equal("Owner task", ownerTasks[0].Title);
+    }
+}
