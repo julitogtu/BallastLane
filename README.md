@@ -2,6 +2,10 @@
 
 A task-management application: an ASP.NET Core Minimal API backend (.NET 10, Clean Architecture — Domain → Application → Infrastructure → Api) and an Angular browser frontend.
 
+## Architecture
+
+See [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) for the full C4-model architecture documentation: system context, containers, components (backend and frontend), key runtime flows, the domain model, deployment topology, and the cross-cutting decisions behind them.
+
 ## Backend (ASP.NET Core API)
 
 ### One-time setup
