@@ -114,4 +114,116 @@ public class TaskItemTests
 
         Assert.Throws<ArgumentException>(() => TaskItem.Create(UserId, "Buy milk", null, invalidStatus, null, UtcNow));
     }
+
+    private static readonly DateTime UpdatedAt = UtcNow.AddDays(1);
+
+    [Fact]
+    public void UpdateDetails_ChangesTitleDescriptionDueDate()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+        var due = new DateTime(2026, 12, 25, 0, 0, 0, DateTimeKind.Utc);
+
+        task.UpdateDetails("Buy bread", "Wholegrain", TaskItemStatus.Pending, due, UpdatedAt);
+
+        Assert.Equal("Buy bread", task.Title);
+        Assert.Equal("Wholegrain", task.Description);
+        Assert.Equal(due, task.DueDateUtc);
+    }
+
+    [Fact]
+    public void UpdateDetails_TrimsTitle()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+
+        task.UpdateDetails("  Buy bread  ", null, TaskItemStatus.Pending, null, UpdatedAt);
+
+        Assert.Equal("Buy bread", task.Title);
+    }
+
+    [Fact]
+    public void UpdateDetails_ChangesUpdatedAtUtc_ButNotCreatedAtUtc()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+
+        task.UpdateDetails("Buy bread", null, TaskItemStatus.Pending, null, UpdatedAt);
+
+        Assert.Equal(UtcNow, task.CreatedAtUtc);
+        Assert.Equal(UpdatedAt, task.UpdatedAtUtc);
+    }
+
+    [Fact]
+    public void UpdateDetails_DoesNotChangeOwnerOrId()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+        var originalId = task.Id;
+
+        task.UpdateDetails("Buy bread", null, TaskItemStatus.Pending, null, UpdatedAt);
+
+        Assert.Equal(UserId, task.UserId);
+        Assert.Equal(originalId, task.Id);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void UpdateDetails_Throws_WhenTitleIsEmptyOrWhitespace(string title)
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+
+        Assert.Throws<ArgumentException>(() => task.UpdateDetails(title, null, TaskItemStatus.Pending, null, UpdatedAt));
+    }
+
+    [Fact]
+    public void UpdateDetails_Throws_WhenTitleExceedsMaximumLength()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+        var title = new string('a', 201);
+
+        Assert.Throws<ArgumentException>(() => task.UpdateDetails(title, null, TaskItemStatus.Pending, null, UpdatedAt));
+    }
+
+    [Fact]
+    public void UpdateDetails_Throws_WhenDescriptionExceedsMaximumLength()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+        var description = new string('a', 2001);
+
+        Assert.Throws<ArgumentException>(() => task.UpdateDetails("Buy milk", description, TaskItemStatus.Pending, null, UpdatedAt));
+    }
+
+    [Theory]
+    [InlineData(TaskItemStatus.Pending, TaskItemStatus.InProgress)]
+    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Completed)]
+    [InlineData(TaskItemStatus.Pending, TaskItemStatus.Completed)]
+    [InlineData(TaskItemStatus.Completed, TaskItemStatus.InProgress)]
+    [InlineData(TaskItemStatus.Pending, TaskItemStatus.Pending)]
+    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.InProgress)]
+    [InlineData(TaskItemStatus.Completed, TaskItemStatus.Completed)]
+    public void UpdateDetails_Allows_PermittedTransitions(TaskItemStatus from, TaskItemStatus to)
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, from, null, UtcNow);
+
+        task.UpdateDetails("Buy milk", null, to, null, UpdatedAt);
+
+        Assert.Equal(to, task.Status);
+    }
+
+    [Theory]
+    [InlineData(TaskItemStatus.InProgress, TaskItemStatus.Pending)]
+    [InlineData(TaskItemStatus.Completed, TaskItemStatus.Pending)]
+    public void UpdateDetails_Throws_ForDisallowedTransitions(TaskItemStatus from, TaskItemStatus to)
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, from, null, UtcNow);
+
+        Assert.Throws<TaskStatusTransitionException>(() => task.UpdateDetails("Buy milk", null, to, null, UpdatedAt));
+    }
+
+    [Fact]
+    public void UpdateDetails_Throws_WhenStatusIsNotADefinedEnumValue()
+    {
+        var task = TaskItem.Create(UserId, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+        var invalidStatus = (TaskItemStatus)999;
+
+        Assert.Throws<ArgumentException>(() => task.UpdateDetails("Buy milk", null, invalidStatus, null, UpdatedAt));
+    }
 }

@@ -133,4 +133,42 @@ public class TaskItemPersistenceTests
         Assert.Equal(2, ownerTasks.Count);
         Assert.All(ownerTasks, title => Assert.StartsWith("Owner", title));
     }
+
+    [Fact]
+    public async Task UpdateDetails_PersistsChanges_AcrossNewDbContextInstances()
+    {
+        using var factory = new SqliteTestDbContextFactory();
+        Guid taskId;
+
+        await using (var db = factory.CreateContext())
+        {
+            var owner = User.Register("owner@example.com", "hash", UtcNow);
+            db.Users.Add(owner);
+            var task = TaskItem.Create(owner.Id, "Buy milk", null, TaskItemStatus.Pending, null, UtcNow);
+            db.Tasks.Add(task);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+            taskId = task.Id;
+        }
+
+        var updatedAt = UtcNow.AddDays(1);
+        await using (var db = factory.CreateContext())
+        {
+            var task = await db.Tasks.FindAsync([taskId], TestContext.Current.CancellationToken);
+            task!.UpdateDetails("Buy bread", "Wholegrain", TaskItemStatus.InProgress, null, updatedAt);
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
+
+        await using (var verifyDb = factory.CreateContext())
+        {
+            var stored = await verifyDb.Tasks
+                .AsNoTracking()
+                .FirstAsync(t => t.Id == taskId, TestContext.Current.CancellationToken);
+
+            Assert.Equal("Buy bread", stored.Title);
+            Assert.Equal("Wholegrain", stored.Description);
+            Assert.Equal(TaskItemStatus.InProgress, stored.Status);
+            Assert.Equal(updatedAt, stored.UpdatedAtUtc);
+            Assert.Equal(UtcNow, stored.CreatedAtUtc);
+        }
+    }
 }

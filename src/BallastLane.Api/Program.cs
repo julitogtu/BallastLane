@@ -31,6 +31,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
 builder.Services.AddExceptionHandler<MalformedRequestExceptionHandler>();
+builder.Services.AddExceptionHandler<TaskStatusTransitionExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

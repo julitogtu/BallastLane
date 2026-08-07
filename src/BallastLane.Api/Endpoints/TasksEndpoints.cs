@@ -4,6 +4,7 @@ using BallastLane.Application.Common.Interfaces;
 using BallastLane.Application.Tasks.Create;
 using BallastLane.Application.Tasks.GetById;
 using BallastLane.Application.Tasks.List;
+using BallastLane.Application.Tasks.Update;
 using Mediator;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -32,6 +33,13 @@ public sealed class TasksEndpoints : IEndpointGroup
         group.MapGet("/{taskId}", GetTaskById)
             .WithName("GetTaskById")
             .WithSummary("Retrieve a task owned by the authenticated user")
+            .Produces<TaskResponse>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesValidationProblem();
+
+        group.MapPut("/{taskId}", UpdateTask)
+            .WithName("UpdateTask")
+            .WithSummary("Update a task owned by the authenticated user")
             .Produces<TaskResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesValidationProblem();
@@ -87,6 +95,39 @@ public sealed class TasksEndpoints : IEndpointGroup
         CancellationToken ct)
     {
         var result = await sender.Send(new GetTaskByIdQuery(currentUser.UserId, taskId), ct);
+
+        if (!result.IsSuccess)
+            return TypedResults.NotFound();
+
+        var task = result.Value!;
+        var response = new TaskResponse(
+            task.Id,
+            task.Title,
+            task.Description,
+            task.Status,
+            task.DueDateUtc,
+            task.CreatedAtUtc,
+            task.UpdatedAtUtc);
+
+        return TypedResults.Ok(response);
+    }
+
+    private static async Task<Results<Ok<TaskResponse>, NotFound>> UpdateTask(
+        Guid taskId,
+        UpdateTaskRequest request,
+        ICurrentUser currentUser,
+        ISender sender,
+        CancellationToken ct)
+    {
+        var command = new UpdateTaskCommand(
+            currentUser.UserId,
+            taskId,
+            request.Id,
+            request.Title,
+            request.Description,
+            request.Status,
+            request.DueDate);
+        var result = await sender.Send(command, ct);
 
         if (!result.IsSuccess)
             return TypedResults.NotFound();
