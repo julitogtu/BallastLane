@@ -1,0 +1,6 @@
+@BallastLane.Api_HostAddress = http://localhost:5293
+
+GET {{BallastLane.Api_HostAddress}}/api/ping
+Accept: application/json
+
+###

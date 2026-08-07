@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>1a9a7c65-2558-4382-b1a6-6a921224cfe1</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BallastLane.Application\BallastLane.Application.csproj" />
+    <ProjectReference Include="..\BallastLane.Infrastructure\BallastLane.Infrastructure.csproj" />
+    <ProjectReference Include="..\BallastLane.Domain\BallastLane.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
