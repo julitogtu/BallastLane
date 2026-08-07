@@ -137,7 +137,7 @@ public class AuthEndpointsTests : IAsyncLifetime
         var wrongPasswordBody = await wrongPasswordResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(unknownEmailResponse.StatusCode, wrongPasswordResponse.StatusCode);
-        Assert.Equal(unknownEmailBody, wrongPasswordBody);
+        ProblemDetailsAssert.AssertEquivalentIgnoringTraceId(unknownEmailBody, wrongPasswordBody);
     }
 
     [Fact]

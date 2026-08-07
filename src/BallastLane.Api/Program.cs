@@ -8,6 +8,7 @@ using BallastLane.Application.Common.Interfaces;
 using BallastLane.Infrastructure;
 using BallastLane.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
@@ -27,6 +28,13 @@ builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+});
+
+builder.Services.AddHttpLogging(options =>
+{
+    // Bodies are never logged (they carry passwords on auth endpoints); the default header
+    // allow-list excludes Authorization, so bearer tokens are never logged either.
+    options.LoggingFields = HttpLoggingFields.RequestPropertiesAndHeaders | HttpLoggingFields.ResponsePropertiesAndHeaders;
 });
 
 builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
@@ -61,6 +69,8 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseHttpLogging();
 
 if (app.Environment.IsDevelopment())
 {

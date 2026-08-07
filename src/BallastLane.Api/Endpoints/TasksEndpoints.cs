@@ -17,7 +17,8 @@ public sealed class TasksEndpoints : IEndpointGroup
     {
         var group = app.MapGroup("/api/tasks")
             .WithTags("Tasks")
-            .RequireAuthorization();
+            .RequireAuthorization()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/", ListMyTasks)
             .WithName("ListMyTasks")

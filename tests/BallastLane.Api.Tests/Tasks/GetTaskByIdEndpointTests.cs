@@ -107,7 +107,7 @@ public class GetTaskByIdEndpointTests : IAsyncLifetime
         var nonOwnedBody = await nonOwnedResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(unknownResponse.StatusCode, nonOwnedResponse.StatusCode);
-        Assert.Equal(unknownBody, nonOwnedBody);
+        ProblemDetailsAssert.AssertEquivalentIgnoringTraceId(unknownBody, nonOwnedBody);
     }
 
     [Fact]
